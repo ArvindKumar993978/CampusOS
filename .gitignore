@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.firebase
+*.log
+*.tsbuildinfo
+.DS_Store
+apps/api/prisma/pgdata

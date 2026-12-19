@@ -1,0 +1,9 @@
+{
+  "name": "CampusOS — Unified College OS",
+  "short_name": "CampusOS",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "description": "Attendance, timetables, notices, CR polls, notes vault, and campus requests in one place."
+}

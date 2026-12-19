@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "arvind-web-tools-2026"
+  },
+  "targets": {
+    "arvind-web-tools-2026": {
+      "hosting": {
+        "campusos": [
+          "campusos-arvind"
+        ]
+      }
+    }
+  }
+}
