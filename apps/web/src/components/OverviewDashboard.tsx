@@ -262,20 +262,20 @@ export function OverviewDashboard({
 
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                  className={`inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium px-2 py-0.5 rounded-full ${
                     kpi.positive
                       ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
                       : "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
                   }`}
                 >
                   {kpi.positive ? (
-                    <ArrowUpRight className="w-3 h-3" />
+                    <ArrowUpRight className="w-3 h-3 shrink-0" />
                   ) : (
-                    <ArrowDownRight className="w-3 h-3" />
+                    <ArrowDownRight className="w-3 h-3 shrink-0" />
                   )}
                   {kpi.delta}
                 </span>
-                <svg viewBox="0 0 132 30" className="w-24 h-6 overflow-visible">
+                <svg viewBox="0 0 132 30" className="w-14 h-5 shrink-0 overflow-visible">
                   <path
                     d={kpi.spark}
                     fill="none"

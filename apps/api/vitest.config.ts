@@ -8,4 +8,8 @@ export default defineConfig({
       strict: false,
     },
   },
+  test: {
+    fileParallelism: false,
+    hookTimeout: 90_000,
+  },
 });

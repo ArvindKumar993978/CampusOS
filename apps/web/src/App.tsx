@@ -410,7 +410,7 @@ export function App() {
 
           {/* Center: Global Search + Status Pill */}
           <div className="hidden md:flex items-center gap-3 flex-1 max-w-xl justify-center">
-            <div className="relative flex-1 max-w-xs">
+            <div className="relative flex-1 min-w-[180px] max-w-xs">
               <Search className="w-3.5 h-3.5 text-[var(--muted-foreground)] absolute left-3 top-2.5" />
               <input
                 value={globalQuery}
@@ -420,7 +420,7 @@ export function App() {
                     setTab("vault");
                   }
                 }}
-                placeholder="Search PYQs, notices, slots..."
+                placeholder="Search CampusOS..."
                 className="w-full pl-8 pr-11 py-1.5 rounded-lg bg-[var(--muted)] border border-[var(--border)] text-xs text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:border-indigo-500"
               />
               <kbd className="absolute right-2 top-1.5 text-[10px] px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">
@@ -585,7 +585,7 @@ export function App() {
         </header>
 
         {/* Main Content */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 py-6">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 lg:px-8 pt-6 pb-20">
           {tab === "overview" && (
             <OverviewDashboard
               user={user}
@@ -620,7 +620,7 @@ export function App() {
         </main>
 
         {/* Subtle Footer */}
-        <footer className="border-t border-[var(--border)] px-6 py-3 text-xs text-[var(--muted-foreground)] flex flex-wrap items-center justify-between gap-2">
+        <footer className="border-t border-[var(--border)] px-6 pr-48 py-3 text-xs text-[var(--muted-foreground)] flex flex-wrap items-center justify-between gap-2">
           <span>CampusOS · {user.institutionName} ({user.institutionCode})</span>
           <span>Multi-Tenant Academic Operating System</span>
         </footer>
