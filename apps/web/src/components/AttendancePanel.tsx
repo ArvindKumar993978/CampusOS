@@ -49,14 +49,12 @@ interface ActiveSessionInfo {
 export function AttendancePanel({ user, slots, liveCheckInCount }: AttendancePanelProps) {
   const isStaff = user.role === "TEACHER" || user.role === "INSTITUTION_ADMIN";
 
-  // Teacher QR session state
   const [selectedSlotId, setSelectedSlotId] = useState(slots[0]?.id ?? "");
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [qrToken, setQrToken] = useState<string>("");
   const [useGeoFence, setUseGeoFence] = useState(false);
   const [roster, setRoster] = useState<RosterStudent[]>([]);
 
-  // Student check-in + summary + active sessions state
   const [tokenInput, setTokenInput] = useState("");
   const [activeSessions, setActiveSessions] = useState<ActiveSessionInfo[]>([]);
   const [summary, setSummary] = useState<{ threshold: number; subjects: SubjectAttendanceSummary[] }>({
@@ -113,7 +111,6 @@ export function AttendancePanel({ user, slots, liveCheckInCount }: AttendancePan
     }
   }, [slots, selectedSlotId]);
 
-  // Rotate QR nonce automatically every 12 seconds while session is open
   useEffect(() => {
     if (!activeSessionId) return;
     void loadRoster(activeSessionId);
@@ -192,7 +189,6 @@ export function AttendancePanel({ user, slots, liveCheckInCount }: AttendancePan
       });
       await loadRoster(activeSessionId);
     } catch (err) {
-      // Queue offline when network/API is unreachable
       if (status !== "EXCUSED") {
         await enqueueOfflineAttendance({
           offlineClientId: `off_${activeSessionId}_${studentId}_${Date.now()}`,
@@ -254,7 +250,6 @@ export function AttendancePanel({ user, slots, liveCheckInCount }: AttendancePan
       const items = await listOfflineAttendance();
       if (items.length === 0) return;
 
-      // Group entries cleanly by attendanceSessionId so multi-session queues sync accurately
       const bySession = new Map<string, typeof items>();
       for (const item of items) {
         const list = bySession.get(item.attendanceSessionId) ?? [];
@@ -289,13 +284,20 @@ export function AttendancePanel({ user, slots, liveCheckInCount }: AttendancePan
 
   return (
     <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">Attendance & QR</h1>
+        <p className="text-sm text-[var(--muted-foreground)] mt-0.5">
+          Anti-proxy rotating QR check-in, classroom geo-fencing, offline queue, and 75% threshold tracking.
+        </p>
+      </div>
+
       {statusMsg && (
-        <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-sm flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs font-medium flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" /> {statusMsg}
         </div>
       )}
       {errorMsg && (
-        <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-sm flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" /> {errorMsg}
         </div>
       )}
@@ -303,15 +305,15 @@ export function AttendancePanel({ user, slots, liveCheckInCount }: AttendancePan
       {isStaff ? (
         <div className="space-y-6">
           <div className="grid lg:grid-cols-2 gap-6">
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 shadow-xs space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                  <QrCode className="w-5 h-5 text-indigo-400" /> Live Anti-Proxy QR Attendance
+                <h2 className="text-base font-semibold text-[var(--foreground)] flex items-center gap-2">
+                  <QrCode className="w-4 h-4 text-indigo-600 dark:text-indigo-400" /> Live Anti-Proxy QR Session
                 </h2>
                 {offlineCount > 0 && (
                   <button
                     onClick={() => void syncOfflineQueue()}
-                    className="text-xs px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 flex items-center gap-1 cursor-pointer"
+                    className="text-xs px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center gap-1 cursor-pointer"
                   >
                     <WifiOff className="w-3.5 h-3.5" /> Sync {offlineCount} offline
                   </button>
@@ -319,11 +321,13 @@ export function AttendancePanel({ user, slots, liveCheckInCount }: AttendancePan
               </div>
 
               <div>
-                <label className="block text-xs text-slate-400 mb-1">Select Class Slot</label>
+                <label className="block text-xs font-medium text-[var(--muted-foreground)] mb-1">
+                  Select Class Slot
+                </label>
                 <select
                   value={selectedSlotId}
                   onChange={(e) => setSelectedSlotId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white"
+                  className="w-full px-3 py-2 rounded-lg bg-[var(--muted)] border border-[var(--border)] text-sm text-[var(--foreground)]"
                 >
                   {slots.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -333,14 +337,14 @@ export function AttendancePanel({ user, slots, liveCheckInCount }: AttendancePan
                 </select>
               </div>
 
-              <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-[var(--foreground)] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={useGeoFence}
                   onChange={(e) => setUseGeoFence(e.target.checked)}
-                  className="rounded border-slate-700 bg-slate-950"
+                  className="rounded border-[var(--border)]"
                 />
-                <MapPin className="w-4 h-4 text-indigo-400" />
+                <MapPin className="w-4 h-4 text-indigo-500" />
                 Enforce 100m Classroom Geo-Fence
               </label>
 
@@ -349,14 +353,14 @@ export function AttendancePanel({ user, slots, liveCheckInCount }: AttendancePan
                   <button
                     onClick={() => void startQrSession()}
                     disabled={!selectedSlotId}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-sm font-medium text-white cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-50 text-xs font-medium text-white cursor-pointer"
                   >
                     Start Rotating QR Session
                   </button>
                 ) : (
                   <button
                     onClick={() => void closeQrSession()}
-                    className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-sm font-medium text-white cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-medium text-white cursor-pointer"
                   >
                     Close Session
                   </button>
@@ -364,22 +368,23 @@ export function AttendancePanel({ user, slots, liveCheckInCount }: AttendancePan
               </div>
             </div>
 
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col items-center justify-center min-h-[280px]">
+            <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 shadow-xs flex flex-col items-center justify-center min-h-[280px]">
               {qrToken ? (
                 <div className="text-center space-y-3">
-                  <div className="bg-white p-4 rounded-2xl inline-block">
+                  <div className="bg-white p-4 rounded-xl border border-[var(--border)] inline-block shadow-xs">
                     <QRCodeSVG value={qrToken} size={180} />
                   </div>
-                  <div className="flex items-center justify-center gap-2 text-xs text-indigo-300">
+                  <div className="flex items-center justify-center gap-2 text-xs font-medium text-indigo-600 dark:text-indigo-400">
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    Rotating every 12s · Live check-ins: {liveCheckInCount ?? roster.filter((r) => r.status === "PRESENT" || r.status === "FLAGGED").length}
+                    Rotating every 12s · Live check-ins:{" "}
+                    {liveCheckInCount ?? roster.filter((r) => r.status === "PRESENT" || r.status === "FLAGGED").length}
                   </div>
-                  <div className="text-[11px] font-mono bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-lg text-slate-400 max-w-xs truncate">
+                  <div className="text-[11px] font-mono bg-[var(--muted)] border border-[var(--border)] px-3 py-1.5 rounded-lg text-[var(--muted-foreground)] max-w-xs truncate">
                     {qrToken}
                   </div>
                 </div>
               ) : (
-                <p className="text-sm text-slate-500">
+                <p className="text-xs text-[var(--muted-foreground)]">
                   Start a session to project an anti-proxy rotating QR code.
                 </p>
               )}
@@ -387,32 +392,32 @@ export function AttendancePanel({ user, slots, liveCheckInCount }: AttendancePan
           </div>
 
           {activeSessionId && roster.length > 0 && (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-3">
-              <h3 className="text-base font-semibold text-white flex items-center gap-2">
-                <Users className="w-4 h-4 text-emerald-400" /> Live Class Roster & Manual Override
+            <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 shadow-xs space-y-3">
+              <h3 className="text-sm font-semibold text-[var(--foreground)] flex items-center gap-2">
+                <Users className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> Live Class Roster & Manual Override
               </h3>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {roster.map((stu) => (
                   <div
                     key={stu.studentId}
-                    className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-2"
+                    className="p-3 rounded-lg bg-[var(--muted)]/60 border border-[var(--border)] flex items-center justify-between gap-2"
                   >
                     <div>
-                      <div className="text-sm font-medium text-white">{stu.fullName}</div>
-                      <div className="text-xs text-slate-400">
+                      <div className="text-xs font-semibold text-[var(--foreground)]">{stu.fullName}</div>
+                      <div className="text-[11px] text-[var(--muted-foreground)]">
                         {stu.rollOrEmpId} · {stu.status ?? "NOT MARKED"}
                       </div>
                     </div>
                     <div className="flex gap-1">
                       <button
                         onClick={() => void markManual(stu.studentId, "PRESENT")}
-                        className="px-2 py-1 rounded bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 text-[11px] cursor-pointer"
+                        className="px-2 py-1 rounded bg-emerald-50 dark:bg-emerald-500/20 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300 text-[11px] font-semibold cursor-pointer"
                       >
                         P
                       </button>
                       <button
                         onClick={() => void markManual(stu.studentId, "ABSENT")}
-                        className="px-2 py-1 rounded bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 text-[11px] cursor-pointer"
+                        className="px-2 py-1 rounded bg-rose-50 dark:bg-rose-500/20 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-[11px] font-semibold cursor-pointer"
                       >
                         A
                       </button>
@@ -425,20 +430,20 @@ export function AttendancePanel({ user, slots, liveCheckInCount }: AttendancePan
         </div>
       ) : (
         <div className="grid lg:grid-cols-3 gap-6">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-              <QrCode className="w-5 h-5 text-indigo-400" /> Quick QR Check-In
+          <div className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 shadow-xs space-y-4">
+            <h2 className="text-base font-semibold text-[var(--foreground)] flex items-center gap-2">
+              <QrCode className="w-4 h-4 text-indigo-600 dark:text-indigo-400" /> Quick QR Check-In
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[var(--muted-foreground)]">
               Scan the classroom QR or paste the rotating session token below to mark attendance with geo-verification.
             </p>
             {activeSessions.length > 0 && (
-              <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-1">
-                <div className="text-[11px] font-semibold text-emerald-300 flex items-center gap-1.5">
+              <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 space-y-1">
+                <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
                   <Radio className="w-3.5 h-3.5" /> Live Attendance Window Open
                 </div>
                 {activeSessions.map((s) => (
-                  <div key={s.id} className="text-xs text-slate-300">
+                  <div key={s.id} className="text-xs text-[var(--foreground)]">
                     {s.classSession.timetableSlot.subject.code} — {s.classSession.timetableSlot.room} ({s.classSession.timetableSlot.teacher.fullName})
                   </div>
                 ))}
@@ -448,52 +453,56 @@ export function AttendancePanel({ user, slots, liveCheckInCount }: AttendancePan
               value={tokenInput}
               onChange={(e) => setTokenInput(e.target.value)}
               placeholder="Paste rotating QR token..."
-              className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white font-mono"
+              className="w-full px-3 py-2 rounded-lg bg-[var(--muted)] border border-[var(--border)] text-xs text-[var(--foreground)] font-mono"
             />
             <button
               onClick={() => void handleStudentCheckIn()}
               disabled={!tokenInput.trim()}
-              className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-sm font-medium text-white cursor-pointer"
+              className="w-full py-2.5 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] disabled:opacity-50 text-xs font-medium text-white cursor-pointer"
             >
               Verify & Mark Present
             </button>
           </div>
 
-          <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+          <div className="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-white">Subject Attendance & 75% Buffer</h2>
-              <span className="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">
+              <h2 className="text-base font-semibold text-[var(--foreground)]">Subject-wise Attendance & 75% Buffer</h2>
+              <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-[var(--muted)] text-[var(--muted-foreground)]">
                 Minimum required: {summary.threshold}%
               </span>
             </div>
 
             {summary.subjects.length === 0 ? (
-              <p className="text-sm text-slate-500">No attendance records recorded yet.</p>
+              <p className="text-xs text-[var(--muted-foreground)]">No attendance records recorded yet.</p>
             ) : (
-              <div className="space-y-3">
+              <div className="grid sm:grid-cols-2 gap-3">
                 {summary.subjects.map((sub) => (
                   <div
                     key={sub.subjectId}
                     className={`p-4 rounded-xl border ${
                       sub.belowThreshold
-                        ? "bg-rose-500/10 border-rose-500/40"
-                        : "bg-slate-950/60 border-slate-800"
+                        ? "bg-rose-50/70 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/40"
+                        : "bg-[var(--muted)]/50 border-[var(--border)]"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-2">
                       <div>
-                        <span className="text-xs font-mono text-indigo-400 mr-2">{sub.subjectCode}</span>
-                        <span className="text-sm font-medium text-white">{sub.subjectName}</span>
+                        <span className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] mr-2">
+                          {sub.subjectCode}
+                        </span>
+                        <span className="text-xs font-semibold text-[var(--foreground)]">{sub.subjectName}</span>
                       </div>
                       <span
-                        className={`text-sm font-bold ${
-                          sub.belowThreshold ? "text-rose-400" : "text-emerald-400"
+                        className={`text-xs font-bold tabular-nums ${
+                          sub.belowThreshold
+                            ? "text-rose-600 dark:text-rose-400"
+                            : "text-emerald-600 dark:text-emerald-400"
                         }`}
                       >
                         {sub.percentage}% ({sub.attended}/{sub.total})
                       </span>
                     </div>
-                    <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden mb-2">
+                    <div className="w-full h-2 rounded-full bg-[var(--border)] overflow-hidden mb-2">
                       <div
                         className={`h-full rounded-full ${
                           sub.belowThreshold ? "bg-rose-500" : "bg-emerald-500"
@@ -501,14 +510,14 @@ export function AttendancePanel({ user, slots, liveCheckInCount }: AttendancePan
                         style={{ width: `${Math.min(100, sub.percentage)}%` }}
                       />
                     </div>
-                    <p className="text-xs text-slate-300">
+                    <p className="text-[11px]">
                       {sub.belowThreshold ? (
-                        <span className="text-rose-300 font-medium">
-                          Alert: Below {summary.threshold}% — attend the next {sub.classesNeededForThreshold} consecutive class(es) to recover.
+                        <span className="text-rose-700 dark:text-rose-300 font-medium">
+                          Watch: Below {summary.threshold}% — attend next {sub.classesNeededForThreshold} class(es) to recover.
                         </span>
                       ) : (
-                        <span className="text-emerald-300">
-                          Safe buffer: you can miss up to {sub.safeToSkip} upcoming class(es) and stay above {summary.threshold}%.
+                        <span className="text-emerald-700 dark:text-emerald-300">
+                          Safe buffer: can miss up to {sub.safeToSkip} upcoming class(es).
                         </span>
                       )}
                     </p>

@@ -9,7 +9,21 @@ interface TimetablePanelProps {
   onRefresh: () => void;
 }
 
-const DAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DAYS = [
+  { id: 1, label: "Monday" },
+  { id: 2, label: "Tuesday" },
+  { id: 3, label: "Wednesday" },
+  { id: 4, label: "Thursday" },
+  { id: 5, label: "Friday" },
+];
+
+const BORDER_ACCENTS = [
+  "border-l-[#4F46E5]",
+  "border-l-[#06B6D4]",
+  "border-l-[#8B5CF6]",
+  "border-l-[#10B981]",
+  "border-l-[#F59E0B]",
+];
 
 function formatMin(m: number): string {
   const h = Math.floor(m / 60);
@@ -21,6 +35,7 @@ export function TimetablePanel({ user, slots, onRefresh }: TimetablePanelProps) 
   const isStaff = user.role === "TEACHER" || user.role === "INSTITUTION_ADMIN";
   const isAdmin = user.role === "INSTITUTION_ADMIN";
 
+  const [subjectFilter, setSubjectFilter] = useState<string>("ALL");
   const [teachers, setTeachers] = useState<Array<{ id: string; fullName: string }>>([]);
   const [classGroups, setClassGroups] = useState<Array<{ id: string; name: string }>>([]);
   const [subjects, setSubjects] = useState<Array<{ id: string; code: string; name: string }>>([]);
@@ -30,7 +45,6 @@ export function TimetablePanel({ user, slots, onRefresh }: TimetablePanelProps) 
   const [subDate, setSubDate] = useState(new Date().toISOString().slice(0, 10));
   const [subNote, setSubNote] = useState("Faculty on medical leave");
 
-  // Admin add-slot state
   const [newClassId, setNewClassId] = useState("");
   const [newSubjectId, setNewSubjectId] = useState("");
   const [newTeacherId, setNewTeacherId] = useState("");
@@ -112,68 +126,125 @@ export function TimetablePanel({ user, slots, onRefresh }: TimetablePanelProps) 
     }
   }
 
+  const courseChips = Array.from(new Set(slots.map((s) => s.subject.code)));
+  const visibleSlots =
+    subjectFilter === "ALL" ? slots : slots.filter((s) => s.subject.code === subjectFilter);
+
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--foreground)]">Timetable</h1>
+          <p className="text-sm text-[var(--muted-foreground)] mt-0.5">
+            5-day weekly lecture schedule, instant faculty substitution alerts, and conflict detection.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            onClick={() => setSubjectFilter("ALL")}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition ${
+              subjectFilter === "ALL"
+                ? "bg-[#4F46E5] text-white"
+                : "bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]"
+            }`}
+          >
+            All Courses
+          </button>
+          {courseChips.map((code) => (
+            <button
+              key={code}
+              onClick={() => setSubjectFilter(code)}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer transition ${
+                subjectFilter === code
+                  ? "bg-[#4F46E5] text-white"
+                  : "bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]"
+              }`}
+            >
+              {code}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {errorMsg && (
-        <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs flex items-center gap-2">
+        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" /> {errorMsg}
         </div>
       )}
       {feedback && (
-        <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs">
+        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-xs">
           {feedback}
         </div>
       )}
 
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-        <h2 className="text-lg font-semibold text-white flex items-center gap-2 mb-4">
-          <CalendarClock className="w-5 h-5 text-indigo-400" /> Weekly Timetable & Live Substitutions
-        </h2>
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {slots.map((slot) => {
-            const latestSub = slot.sessions.find((s) => s.status === "SUBSTITUTED");
-            return (
-              <div key={slot.id} className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300">
-                    {DAYS[slot.dayOfWeek]} · {formatMin(slot.startMinute)}–{formatMin(slot.endMinute)}
-                  </span>
-                  <span className="text-xs text-slate-400">{slot.room}</span>
-                </div>
-                <div className="text-sm font-semibold text-white">
-                  {slot.subject.code} — {slot.subject.name}
-                </div>
-                <div className="text-xs text-slate-400">
-                  {slot.classGroup.name} · {slot.teacher.fullName}
-                </div>
-                {latestSub?.substituteTeacher && (
-                  <div className="text-xs px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300">
-                    Substituted by {latestSub.substituteTeacher.fullName} ({latestSub.sessionDate.slice(0, 10)})
-                  </div>
-                )}
+      {/* 5-Day Timetable Columns */}
+      <div className="grid md:grid-cols-3 lg:grid-cols-5 gap-4">
+        {DAYS.map((day, dayIdx) => {
+          const daySlots = visibleSlots.filter((s) => s.dayOfWeek === day.id);
+          return (
+            <div
+              key={day.id}
+              className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 shadow-xs space-y-3"
+            >
+              <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+                <span className="text-xs font-semibold text-[var(--foreground)]">{day.label}</span>
+                <span className="text-[11px] text-[var(--muted-foreground)]">{daySlots.length} slot(s)</span>
               </div>
-            );
-          })}
-        </div>
+              {daySlots.length === 0 ? (
+                <p className="text-xs text-[var(--muted-foreground)] py-4 text-center">No lectures</p>
+              ) : (
+                <div className="space-y-2.5">
+                  {daySlots.map((slot, idx) => {
+                    const latestSub = slot.sessions.find((s) => s.status === "SUBSTITUTED");
+                    const accent = BORDER_ACCENTS[(dayIdx + idx) % BORDER_ACCENTS.length];
+                    return (
+                      <div
+                        key={slot.id}
+                        className={`p-3 rounded-lg bg-[var(--muted)]/50 border border-[var(--border)] border-l-4 ${accent} space-y-1`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+                            {slot.subject.code}
+                          </span>
+                          <span className="text-[10px] text-[var(--muted-foreground)]">{slot.room}</span>
+                        </div>
+                        <div className="text-xs font-semibold text-[var(--foreground)]">{slot.subject.name}</div>
+                        <div className="text-[11px] text-[var(--muted-foreground)]">
+                          {formatMin(slot.startMinute)}–{formatMin(slot.endMinute)} · {slot.teacher.fullName}
+                        </div>
+                        {latestSub?.substituteTeacher && (
+                          <div className="text-[10px] px-2 py-1 rounded bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 font-medium">
+                            Sub: {latestSub.substituteTeacher.fullName}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {isStaff && (
         <form
           onSubmit={assignSubstitute}
-          className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4"
+          className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 shadow-xs space-y-4"
         >
-          <h3 className="text-base font-semibold text-white flex items-center gap-2">
-            <UserCheck className="w-4 h-4 text-amber-400" /> Mark Absence & Push Instant Substitution Alert
+          <h3 className="text-sm font-semibold text-[var(--foreground)] flex items-center gap-2">
+            <UserCheck className="w-4 h-4 text-amber-500" /> Mark Absence & Push Instant Substitution Alert
           </h3>
           <div className="grid md:grid-cols-4 gap-3">
             <select
               value={subSlotId}
               onChange={(e) => setSubSlotId(e.target.value)}
-              className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white"
+              className="px-3 py-2 rounded-lg bg-[var(--muted)] border border-[var(--border)] text-xs text-[var(--foreground)]"
             >
               {slots.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {DAYS[s.dayOfWeek]} {s.subject.code} ({s.classGroup.name})
+                  {DAYS.find((d) => d.id === s.dayOfWeek)?.label} {s.subject.code} ({s.classGroup.name})
                 </option>
               ))}
             </select>
@@ -181,12 +252,12 @@ export function TimetablePanel({ user, slots, onRefresh }: TimetablePanelProps) 
               type="date"
               value={subDate}
               onChange={(e) => setSubDate(e.target.value)}
-              className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white"
+              className="px-3 py-2 rounded-lg bg-[var(--muted)] border border-[var(--border)] text-xs text-[var(--foreground)]"
             />
             <select
               value={subTeacherId}
               onChange={(e) => setSubTeacherId(e.target.value)}
-              className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white"
+              className="px-3 py-2 rounded-lg bg-[var(--muted)] border border-[var(--border)] text-xs text-[var(--foreground)]"
             >
               {teachers.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -196,7 +267,7 @@ export function TimetablePanel({ user, slots, onRefresh }: TimetablePanelProps) 
             </select>
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-sm font-medium text-white cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-medium text-white cursor-pointer"
             >
               Assign Substitute
             </button>
@@ -205,7 +276,7 @@ export function TimetablePanel({ user, slots, onRefresh }: TimetablePanelProps) 
             value={subNote}
             onChange={(e) => setSubNote(e.target.value)}
             placeholder="Reason / instruction for students..."
-            className="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white"
+            className="w-full px-3 py-2 rounded-lg bg-[var(--muted)] border border-[var(--border)] text-xs text-[var(--foreground)]"
           />
         </form>
       )}
@@ -213,16 +284,16 @@ export function TimetablePanel({ user, slots, onRefresh }: TimetablePanelProps) 
       {isAdmin && (
         <form
           onSubmit={createSlot}
-          className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4"
+          className="bg-[var(--card)] border border-[var(--border)] rounded-xl p-6 shadow-xs space-y-4"
         >
-          <h3 className="text-base font-semibold text-white flex items-center gap-2">
-            <PlusCircle className="w-4 h-4 text-indigo-400" /> Admin: Add Timetable Slot (With Clash Detection)
+          <h3 className="text-sm font-semibold text-[var(--foreground)] flex items-center gap-2">
+            <PlusCircle className="w-4 h-4 text-indigo-600 dark:text-indigo-400" /> Admin: Add Timetable Slot (With Clash Detection)
           </h3>
           <div className="grid md:grid-cols-3 lg:grid-cols-6 gap-3">
             <select
               value={newClassId}
               onChange={(e) => setNewClassId(e.target.value)}
-              className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+              className="px-3 py-2 rounded-lg bg-[var(--muted)] border border-[var(--border)] text-xs text-[var(--foreground)]"
             >
               {classGroups.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -233,7 +304,7 @@ export function TimetablePanel({ user, slots, onRefresh }: TimetablePanelProps) 
             <select
               value={newSubjectId}
               onChange={(e) => setNewSubjectId(e.target.value)}
-              className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+              className="px-3 py-2 rounded-lg bg-[var(--muted)] border border-[var(--border)] text-xs text-[var(--foreground)]"
             >
               {subjects.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -244,7 +315,7 @@ export function TimetablePanel({ user, slots, onRefresh }: TimetablePanelProps) 
             <select
               value={newTeacherId}
               onChange={(e) => setNewTeacherId(e.target.value)}
-              className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+              className="px-3 py-2 rounded-lg bg-[var(--muted)] border border-[var(--border)] text-xs text-[var(--foreground)]"
             >
               {teachers.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -255,11 +326,11 @@ export function TimetablePanel({ user, slots, onRefresh }: TimetablePanelProps) 
             <select
               value={newDay}
               onChange={(e) => setNewDay(Number(e.target.value))}
-              className="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+              className="px-3 py-2 rounded-lg bg-[var(--muted)] border border-[var(--border)] text-xs text-[var(--foreground)]"
             >
-              {DAYS.slice(1).map((d, idx) => (
-                <option key={d} value={idx + 1}>
-                  {d}
+              {DAYS.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.label}
                 </option>
               ))}
             </select>
@@ -268,15 +339,13 @@ export function TimetablePanel({ user, slots, onRefresh }: TimetablePanelProps) 
                 type="number"
                 value={newStartMin}
                 onChange={(e) => setNewStartMin(Number(e.target.value))}
-                className="w-1/2 px-2 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
-                title="Start minute from midnight"
+                className="w-1/2 px-2 py-2 rounded-lg bg-[var(--muted)] border border-[var(--border)] text-xs text-[var(--foreground)]"
               />
               <input
                 type="number"
                 value={newEndMin}
                 onChange={(e) => setNewEndMin(Number(e.target.value))}
-                className="w-1/2 px-2 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
-                title="End minute from midnight"
+                className="w-1/2 px-2 py-2 rounded-lg bg-[var(--muted)] border border-[var(--border)] text-xs text-[var(--foreground)]"
               />
             </div>
             <div className="flex gap-2">
@@ -284,12 +353,12 @@ export function TimetablePanel({ user, slots, onRefresh }: TimetablePanelProps) 
                 value={newRoom}
                 onChange={(e) => setNewRoom(e.target.value)}
                 placeholder="Room"
-                className="w-20 px-2 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"
+                className="w-20 px-2 py-2 rounded-lg bg-[var(--muted)] border border-[var(--border)] text-xs text-[var(--foreground)]"
                 required
               />
               <button
                 type="submit"
-                className="flex-1 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white cursor-pointer"
+                className="flex-1 px-3 py-2 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-xs font-medium text-white cursor-pointer"
               >
                 Add
               </button>
